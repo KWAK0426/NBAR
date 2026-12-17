@@ -1213,6 +1213,7 @@
         }
 
         .round-cell.empty { background: transparent; }
+        .round-cell.damaged { background: #3d434c; color: #fff; border-color: #3d434c; }
         .round-cell-note { font-size: 11px; font-weight: 600; }
 
         .round-cell.done {
@@ -1890,9 +1891,9 @@
             if (n > total) return `<li><span class="round-cell empty" aria-hidden="true"></span></li>`;
             const isDone = done.includes(n);
             const missingData = (item.missingDataRounds || []).includes(n);
-            const classes = ["round-cell", isDone ? "done" : "", n === activeRound ? "active" : ""].join(" ");
-            const title = missingData ? "관측 수행 · 영상 데이터 누락" : (isDone ? "반사도 모자이크 생성 완료 · 눌러서 보기" : "반사도 모자이크 미완료");
-            return `<li><button class="${classes}" type="button" data-round="${n}" title="${title}" ${isDone ? "" : "disabled"}>${n}회차${missingData ? '<span class="round-cell-note">자료 누락</span>' : ""}</button></li>`;
+            const classes = ["round-cell", isDone ? "done" : "", missingData ? "damaged" : "", n === activeRound ? "active" : ""].join(" ");
+            const title = missingData ? "관측 수행 · 파일 손상" : (isDone ? "반사도 모자이크 생성 완료 · 눌러서 보기" : "반사도 모자이크 미완료");
+            return `<li><button class="${classes}" type="button" data-round="${n}" title="${title}" ${isDone ? "" : "disabled"}>${n}회차${missingData ? '<span class="round-cell-note">파일 손상</span>' : ""}</button></li>`;
         }).join("");
 
         roundCells.querySelectorAll(".round-cell.done").forEach((button) => {
