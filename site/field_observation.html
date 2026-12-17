@@ -459,7 +459,7 @@
 
         .obs-cols {
             display: grid;
-            grid-template-columns: minmax(60px, .55fr) minmax(58px, .55fr) minmax(95px, 1.2fr) minmax(105px, 1.2fr) minmax(95px, 1.2fr) minmax(105px, 1fr);
+            grid-template-columns: minmax(105px, .8fr) minmax(58px, .55fr) minmax(95px, 1.2fr) minmax(105px, 1.2fr) minmax(95px, 1.2fr) minmax(105px, 1fr);
             align-items: center;
             gap: 8px;
             padding: 10px 6px 10px 8px;
@@ -477,7 +477,8 @@
             line-height: 1.3;
         }
 
-        .obs-date { font-size: 23px; font-weight: 800; color: #0b3263; text-align: center; }
+        .obs-date { font-size: 23px; font-weight: 800; color: #0b3263; text-align: center; white-space: nowrap; }
+        .obs-cover { margin-left: 4px; font-size: 14px; font-weight: 700; color: #556070; }
         .obs-site { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .obs-agency { min-width: 0; font-size: 18px; font-weight: 500; color: #4a5a6e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .obs-object { white-space: nowrap; }
@@ -1411,7 +1412,7 @@
     © 2026 NBAR Field Observation Status Sharing
 </footer>
 
-<script src="data/nbar-data.js?v=20261125-demo"></script>
+<script src="data/nbar-data.js?v=20261217"></script>
 
 <script>
     const observations = window.NBAR_OBSERVATIONS || [];
@@ -1923,16 +1924,29 @@
         });
     }
 
-    // 필터에 맞는 관측을 날짜(같은 날이면 대상지) 순으로 정렬하고, 논(농지) 관측을 맨 앞에 모은다.
+    // 날짜와 확인된 관측 시작 시각으로 정렬한다. 시각 미확인은 같은 날짜의 뒤에 둔다.
+    function observationStart(item) {
+        const match = String(item.observationTime || "").match(/^(\d{1,2}):(\d{2})(?=\s*(?:~|[-–—]|$))/);
+        if (!match) return null;
+        const hours = Number(match[1]), minutes = Number(match[2]);
+        return hours < 24 && minutes < 60 ? hours * 60 + minutes : null;
+    }
+
     function filteredEntries() {
-        const entries = observations
+        const direction = dateOrder === "desc" ? -1 : 1;
+        return observations
             .map((item, index) => ({ item, index }))
             .filter(({ item }) => coverFilter === ALL_FILTER || item.coverType === coverFilter)
             .filter(({ item }) => agencyFilter === ALL_FILTER || item.agency === agencyFilter)
-            .sort((a, b) => `${a.item.date} ${a.item.site}`.localeCompare(`${b.item.date} ${b.item.site}`));
-        if (dateOrder === "desc") entries.reverse();
-        const paddyFirst = ({ item }) => (item.coverType === "농지" ? 0 : 1);
-        return entries.sort((a, b) => paddyFirst(a) - paddyFirst(b));
+            .sort((a, b) => {
+                const dateComparison = a.item.date.localeCompare(b.item.date);
+                if (dateComparison) return direction * dateComparison;
+                const aTime = observationStart(a.item), bTime = observationStart(b.item);
+                if (aTime === null && bTime !== null) return 1;
+                if (aTime !== null && bTime === null) return -1;
+                if (aTime !== null && bTime !== null && aTime !== bTime) return direction * (aTime - bTime);
+                return direction * a.item.site.localeCompare(b.item.site) || a.index - b.index;
+            });
     }
 
     function defaultIndex(entries) {
@@ -1985,7 +1999,7 @@
             : head + filtered.map(({ item, index }) => `
             <div class="obs-row ${index === activeIndex ? "active" : ""}">
                 <button class="obs-select obs-cols" type="button" data-index="${index}">
-                    <span class="obs-date">${item.date.slice(5).replace(".", "/")}</span>
+                    <span class="obs-date">${item.date.slice(5).replace(".", "/")}${coverFilter === ALL_FILTER ? `<span class="obs-cover">${item.coverType}</span>` : ""}</span>
                     <span class="obs-object">${targetObject(item)}</span>
                     <span class="obs-site">${item.site}</span>
                     <span class="obs-agency">${item.agency || "미확인"}</span>
