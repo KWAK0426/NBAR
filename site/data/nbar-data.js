@@ -213,6 +213,7 @@ window.NBAR_OBSERVATIONS = [
         purpose: "출수기",
         purposeDetail: "출수기 벼 군락의 시간 변화 확인",
         cycle: "6회",
+        missingDataRounds: [1],
         mosaicRounds: [],
         observationTime: "미확인",
         imageCount: null,
