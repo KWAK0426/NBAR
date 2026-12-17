@@ -1211,6 +1211,9 @@
             font-weight: 800;
         }
 
+        .round-cell.empty { background: transparent; }
+        .round-cell-note { font-size: 11px; font-weight: 600; }
+
         .round-cell.done {
             border-color: #2f9e6b;
             background: #e3f4e8;
@@ -1882,11 +1885,13 @@
         const done = mosaicRounds(item);
         const total = cycleCount(item);
         roundCells.style.setProperty("--round-count", Math.max(6, total));
-        roundCells.innerHTML = Array.from({ length: total }, (_, i) => i + 1).map((n) => {
+        roundCells.innerHTML = Array.from({ length: Math.max(6, total) }, (_, i) => i + 1).map((n) => {
+            if (n > total) return `<li><span class="round-cell empty" aria-hidden="true"></span></li>`;
             const isDone = done.includes(n);
+            const missingData = (item.missingDataRounds || []).includes(n);
             const classes = ["round-cell", isDone ? "done" : "", n === activeRound ? "active" : ""].join(" ");
-            const title = isDone ? "반사도 모자이크 생성 완료 · 눌러서 보기" : "반사도 모자이크 미완료";
-            return `<li><button class="${classes}" type="button" data-round="${n}" title="${title}" ${isDone ? "" : "disabled"}>${n}회차</button></li>`;
+            const title = missingData ? "관측 수행 · 영상 데이터 누락" : (isDone ? "반사도 모자이크 생성 완료 · 눌러서 보기" : "반사도 모자이크 미완료");
+            return `<li><button class="${classes}" type="button" data-round="${n}" title="${title}" ${isDone ? "" : "disabled"}>${n}회차${missingData ? '<span class="round-cell-note">자료 누락</span>' : ""}</button></li>`;
         }).join("");
 
         roundCells.querySelectorAll(".round-cell.done").forEach((button) => {
